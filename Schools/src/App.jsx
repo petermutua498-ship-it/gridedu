@@ -6,6 +6,7 @@ export default function App() {
      SYSTEM SETTINGS
   ========================= */
 
+
   const [currentTerm, setCurrentTerm] = useState("Term 1");
   const [currentYear, setCurrentYear] = useState("2026");
 
@@ -37,12 +38,9 @@ export default function App() {
   const [streams, setStreams] = useState(
     JSON.parse(localStorage.getItem("streams")) || []
   );
-  const [teacherLoad, setTeacherLoad] = useState(
-    JSON.parse(localStorage.getItem("teacherLoad")) || []
-  );
-  const [teacherDoubles, setTeacherDoubles] = useState(
-    JSON.parse(localStorage.getItem("teacherDoubles")) || []
-  );
+  const [teacherLoad, setTeacherLoad] = useState("");
+  const [teacherClass, setTeacherClass] = useState("");
+  const [teacherDoubles, setTeacherDoubles] = useState("");
   const [teachers, setTeachers] = useState(
     JSON.parse(localStorage.getItem("teachers")) || []
   );
@@ -53,6 +51,11 @@ export default function App() {
   const [classSubjectLoad, setClassSubjectLoad] = useState( 
     JSON.parse(localStorage.getItem("classSubjectLoad")) || {}
   );
+
+  const totalTeachers = teachers.length;
+  const totalSubjects = subjects.length;
+  const totalStreams = streams.length;
+  const totalPeriods = periods.length;
 
   const [page, setPage] = useState("dashboard");
 
@@ -129,18 +132,19 @@ export default function App() {
     if (!teacherName || !teacherSubject) return;
 
     const newTeacher = {
-    name: teacherName,
-    subject: teacherSubject,
-    load: Number(teacherLoad),
-    doubles: Number(teacherDoubles),
+      name: teacherName,
+      subject: teacherSubject,
+      classTeacher: teacherClass,
+      load: Number(teacherLoad),
+      doubles: Number(teacherDoubles),
     };
 
     setTeachers(
       [...teachers, newTeacher],
     );
 
-    setTeacherSubject("");
     setTeacherName("");
+    setTeacherSubject("");
     setTeacherLoad("");
     setTeacherDoubles("");
   }
@@ -196,21 +200,27 @@ export default function App() {
 
     let subjectPool = [];
 
-    Oject.keys(load).forEach((suject) => {
-      const teacher = teachers.find(
+    Object.keys(load).forEach((subject) => {
+      const teacher = Array.isArray(teachers)
+      ? find(
         (t) => t.subject === subject
-      );
+      )
+      : null;
 
       const lessonCount = teacher?.load || 5;
 
-      for (let i = 0; i < lessonCount; i++);
-    })
+      for (let i = 0; i < lessonCount; i++) {
+        subjectPool.push(subject);
+      }
+    });
 
-    subjectPool = subjectPool.sort(
-      () => Math.random() - 0.5
-    );
+    if (subjectPool.length === 0) {
+      return {};
+    }
 
-    let timetable = {};
+    subjectPool.sort(() => Math.random() - 0.5);
+
+    const timetable = {};
 
     days.forEach((day) => {
       timetable[day] = [];
@@ -220,10 +230,14 @@ export default function App() {
 
     days.forEach((day) => {
 
-      for (let i = 0; i < periods.length; i++) {
+      for (let p = 0; p < periods.length; p++) {
 
         const subject =
           subjectPool[index % subjectPool.length];
+
+        const teacher = teachers.find(
+          (t) => t.subject === subject
+        );
 
         timetable[day].push({
           subject,
@@ -305,6 +319,7 @@ export default function App() {
     <div className="min-h-screen bg-gradient-to-br from-blue-100 via-white to-purple-100 p-6">
 
       <div className="max-w-7xl mx-auto">
+        
 
       {/* HEADER */}
 
@@ -313,8 +328,9 @@ export default function App() {
       </h1>
 
       {/* BUTTONS */}
+      <div className="flex gap-6">
 
-      <div className="flex flex-col gap-4 mb-8 w-72">
+      <div className="w-72 flex flex-col gap-4">
 
         <button
           onClick={() => setPage("streams")}
@@ -386,9 +402,11 @@ export default function App() {
           Settings
         </button>
 
-        <div className="flex-1 p-8 overflow-auto"></div>
-
       </div>
+
+      <div className="flex-1">
+
+        
 
       {/* STREAMS */}
 
@@ -400,7 +418,7 @@ export default function App() {
             Manage Streams
           </h2>
 
-          <div className="flex flex-wrap gap-4 justify-left mb-10">
+          <div className="flex flex-wrap gap-2 mt-4">
 
             <input
               value={newStream}
@@ -408,7 +426,7 @@ export default function App() {
                 setNewStream(e.target.value)
               }
               placeholder="Enter Stream"
-              className="border p-2 rounded"
+              className="border p-2 rounded w-48"
             />
 
             <button
@@ -424,9 +442,17 @@ export default function App() {
 
             <div
               key={stream}
-              className="border p-3 rounded mb-2"
+              className="inline-flex items-center gap-2 border px-3 py-2 rounded-full mb-2 mr-2 bg-blue-50"
             >
-              {stream}
+              <span>{stream}</span>
+
+              <button 
+                onClick={() => deleteStream(stream)}
+                className="bg-red-500 text-white px-2 rounded-full text-xs"
+              >
+                x
+              </button>
+              
             </div>
 
           ))}
@@ -445,7 +471,7 @@ export default function App() {
             Manage Subjects
           </h2>
 
-          <div className="flex gap-2 mb-4">
+          <div className="flex flex-wrap gap-2 mt-4">
 
             <input
               value={newSubject}
@@ -453,7 +479,7 @@ export default function App() {
                 setNewSubject(e.target.value)
               }
               placeholder="Enter Subject"
-              className="border p-2 rounded"
+              className="border p-2 rounded w-48"
             />
 
             <button
@@ -469,9 +495,16 @@ export default function App() {
 
             <div
               key={subject}
-              className="border p-3 rounded mb-2"
+              className="inline-flex items-center gap-2 border px-3 py-2 rounded-full mb-2 mr-2 bg-pink-50"
             >
-              {subject}
+              <span>{subject}</span>
+
+              <button 
+                onClick={() => deleteSubject(subject)}
+                className="bg-red-500 text-white px-2 rounded-full text-xs"
+              >
+                x
+              </button>
             </div>
 
           ))}
@@ -497,12 +530,10 @@ export default function App() {
               onChange={(e) =>
                 setTeacherSubject(e.target.value)
               }
-              className="border p-2 rounded"
+              className="w-44 border p-2 rounded"
             >
 
-              <option value="">
-                Select Subject
-              </option>
+              <option value="">Select Subject</option>
 
               {subjects.map((sub) => (
 
@@ -514,14 +545,40 @@ export default function App() {
 
             </select>
 
+            <select
+              value={teacherClass}
+              onChange={(e) => setTeacherClass(e.target.value)}
+              className="border p-2 rounded w-48"
+            >
+              <option value="">Select Class</option>
+
+              {streams.map((stream) => (
+                <option key={stream}>{stream}</option>
+              ))}
+            </select>
+
             <input
               value={teacherName}
-              onChange={(e) =>
-                setTeacherName(e.target.value)
-              }
+              onChange={(e) => setTeacherName(e.target.value)}
               placeholder="Teacher Name"
-              className="border p-2 rounded"
+              className="border p-2 rounded w-44"
             />
+
+            <input
+              type="number"
+              value={teacherLoad}
+              onChange={(e) => setTeacherLoad(e.target.value)}
+              placeholder="Total Lessons"
+              className="w-full border p-3 rounded mb-3"
+            />
+
+              <input
+                type="number"
+                value={teacherDoubles}
+                onChange={(e) => setTeacherDoubles(e.target.value)}
+                placeholder="Double Lessons"
+                className="border p-2 rounded w-48"
+              />
 
             <button
               onClick={addTeacher}
@@ -529,6 +586,53 @@ export default function App() {
             >
               Add
             </button>
+
+            {Array.isArray(teachers) && 
+            teachers.map((teacher, index) => (
+              <div 
+                key={index}
+                className="border p-3 rounded mb-2 bg-slate-50 flex justify-between"
+              >
+                <div>
+                  <strong>{teacher.name}</strong>
+                </div>
+
+                <div>
+                  <strong>Subject</strong>{teacher.subject}
+                </div>
+
+                <div>
+                  <strong>Class</strong> {teacher.classTeacher}
+                </div>
+
+                <div>
+                  <strong>Lessons</strong> {teacher.load}
+                </div>
+
+                <div>
+                  <strong>Double</strong> {teacher.doubles}
+                </div>
+
+                <button onClick={() => 
+                  setTeachers(
+                    teachers.filter((_, i) => i !== index)
+                  )
+                }
+                className="bg-red-600 text-white px-3 py-1 rounded h-fit"
+                >
+                  x
+                </button>
+              </div>
+            ))}
+
+             <div className="bg-white p-4 rounded shadow">
+                <h3 className="font-bold mb-2">Statistics</h3>
+
+                <p>Teachers: {teachers.length}</p>
+                <p>Subjects: {subjects.length}</p>
+                <p>Streams: {streams.length}</p>
+                <p>Periods: {periods.length}</p>
+              </div>
 
           </div>
 
@@ -553,8 +657,8 @@ export default function App() {
               onChange={(e) =>
                 setNewPeriod(e.target.value)
               }
-              placeholder="8:00 - 9:00"
-              className="border p-2 rounded"
+              placeholder="8:00-9:00"
+              className="border p-2 rounded w-20"
             />
 
             <button
@@ -563,6 +667,29 @@ export default function App() {
             >
               Add
             </button>
+
+            <div className="mt-4 gap-2">
+
+              {periods.map((period, index) => (
+                <div
+                  key={index}
+                  className="border p-3 rounded mb-2 flex justify-between"
+                >
+                  <span>{period}</span>
+
+                  <button onClick={() => 
+                    setPeriods(
+                      periods.filter((_, i) => i !== index)
+                      )
+                    }
+                    className="bg-red-500 text-white px-2 py-1 rounded text-xs ml-2"
+                  >
+                    x
+                  </button>
+                </div>
+              ))}
+               
+            </div>
 
           </div>
 
@@ -592,11 +719,22 @@ export default function App() {
               Select Stream
             </option>
 
-            {streams.map((stream) => (
+            {streams.map((stream, index) => (
+              <div
+                key={index}
+                className="border p-3 rounded mb-2 flex justify-between"
+              >
+                <span>{stream}</span>
 
-              <option key={stream}>
-                {stream}
-              </option>
+                <button onClick={() => setStreams(
+                  streams.filter((_, i) => i !== index)
+                )
+              }
+              className="bg-red-500 text-white px-2 py-1 rounded text-xs ml-2"
+              >
+                x
+              </button>
+              </div>
 
             ))}
 
@@ -604,23 +742,24 @@ export default function App() {
 
           <div className="grid grid-cols-2 gap-3 mb-4">
 
-            {subjects.map((subject) => (
+           {subjects.map((subject, index) => (
+            <div
+              key={index}
+              className="border p-3 rounded mb-2 flex justify-between"
+            >
+              <span>{subject}</span>
 
-              <button
-                key={subject}
-                onClick={() =>
-                  toggleSubject(subject)
-                }
-                className={`p-3 rounded border ${
-                  selectedSubjects.includes(subject)
-                    ? "bg-blue-600 text-white"
-                    : "bg-white"
-                }`}
+              <button onClick={() => 
+                setSubjects(
+                  subjects.filter((_, i) => i !== index)
+                )
+              }
+              className="bg-red-500 text-white px-2 py-1 rounded text-xs ml-2"
               >
-                {subject}
+                x
               </button>
-
-            ))}
+              </div>
+           ))}
 
           </div>
 
@@ -634,6 +773,8 @@ export default function App() {
         </div>
 
       )}
+
+       
 
       {/* TIMETABLE */}
 
@@ -676,20 +817,9 @@ export default function App() {
 
                     <tr>
 
-                      <th className="p-3">
+                      <th className="p-1 text-xs">
                         Day
                       </th>
-
-                      {periods.map((period) => (
-
-                        <th
-                          key={period}
-                          className="p-3"
-                        >
-                          {period}
-                        </th>
-
-                      ))}
 
                     </tr>
 
@@ -701,7 +831,7 @@ export default function App() {
 
                       <tr key={day}>
 
-                        <td className="p-3 font-bold bg-slate-50">
+                        <td className="p-1 font-bold bg-slate-50">
                           {day}
                         </td>
 
@@ -710,7 +840,7 @@ export default function App() {
 
                             <td
                               key={index}
-                              className="p-3 text-center border"
+                              className="p-1 text-xs text-center border"
                             >
 
                               <div className="font-medium">
@@ -762,7 +892,7 @@ export default function App() {
               onChange={(e) =>
                 setExamType(e.target.value)
               }
-              className="border p-2 rounded"
+              className="border p-2 rounded w-48"
             >
               <option>Opener</option>
               <option>MidTerm</option>
@@ -774,7 +904,7 @@ export default function App() {
               onChange={(e) =>
                 setCurrentTerm(e.target.value)
               }
-              className="border p-2 rounded"
+              className="border p-2 rounded w-48"
             >
               <option>Term 1</option>
               <option>Term 2</option>
@@ -789,7 +919,7 @@ export default function App() {
               value={examStartDate}
               onChange={(e) => setExamStartDate(e.target.value)
               }
-              className="border p-2 rounded text-black"
+              className="border p-2 rounded text-black w-48"
             />
 
             <input
@@ -797,11 +927,11 @@ export default function App() {
               value={examEndDate}
               onChange={(e) => setExamEndDate(e.target.value)
               }
-              className="border p-2 rounded text-black"
+              className="border p-2 rounded text-black w-48"
             />
 
             <button
-              onclick={() => window.print()}
+              onClick={() => window.print()}
               className="bg-black text-white px-6 py-2 rounded"
               >
               Print Exam Timetable
@@ -1109,8 +1239,10 @@ export default function App() {
         </div>
         </div>
       )}
+      </div>
+      </div>
     </div>
-       
+    
   </div>
   );
 }
