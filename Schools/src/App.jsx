@@ -1,4 +1,31 @@
 import { useMemo, useState, useEffect } from "react";
+import { generatePool } from "./scheduler";
+import { generateTimetable } from "./scheduler/generateTimetable";
+import StudentTimetable from "./components/StudentTimetable";
+import TeacherTimetable from "./components/TeacherTimetable";
+import { handleGenerateTimetables } from "./scheduler/handleGenerateTimetables";
+import TimetableSettings from "./timetableEngine.js/TimetableSettings";
+import SchoolInformation from "./pages/SchoolInformation";
+import SubjectChoices from "./pages/SubjectChoices";
+import Teachers from "./pages/Teachers";
+import TeacherAssignment from "./pages/TeacherAssignment";
+import TimetableGenerator from "./pages/TimetableGenerator";
+import SchoolSettings from "./pages/SchoolSettings";
+import ClassSetup from "./pages/ClassSetup";
+import Streams from "./pages/Streams";
+import Subjects from "./pages/Subjects";
+import Periods from "./pages/Periods";
+import TeacherRecords from "./pages/TeacherRecords";
+import Activities from "./pages/activities";
+import Statistics from "./pages/Statistics";
+import ManageActivities from "./pages/ManageActivities";
+import { validateData } from "./utils/validator";
+import Preview from "./pages/Preview";
+import ExamTimetable from "./pages/ExamTimetable";
+import { generateAllTimetables } from "./utils/generateAllTimetables";
+
+
+
 
 export default function App() {
 
@@ -6,18 +33,17 @@ export default function App() {
      SYSTEM SETTINGS
   ========================= */
 
-
   const [currentTerm, setCurrentTerm] = useState("Term 1");
   const [currentYear, setCurrentYear] = useState("2026");
-
   const [examType, setExamType] = useState("Opener");
   const [examStartDate, setExamStartDate] = useState("");
   const [examEndDate, setExamEndDate] = useState("");
-  
   const [schoolName, setSchoolName] = useState("");
   const [schoolLogo, setSchoolLogo] = useState("");
-  const [examDuration, setExamDuration] = useState("8:00 - 10:00AM");
-  const [principalName, setPrincipalName] = useState("");
+  const [examDuration, setExamDuration] = useState("");
+  const [deleteStream, setDeleteStream] = useState("");
+  const [section, setSection] = useState("");
+  
   const [hodExams, setHodExams] = useState("");
   const [themeColor, setThemeColor] = useState("blue");
   const [schoolMotto, setSchoolMotto] = useState("");
@@ -32,32 +58,261 @@ export default function App() {
   /* =========================
      MAIN STATES
   ========================= */
+
+const [selectedGrade, setSelectedGrade] = useState("");
+const [selectedForms, setSelectedForms] = useState(["Grade 10", "Form 3", "Form 4"]);
+
+const [selectedStream, setSelectedStream] = useState("");
+
+const [lessonsPerDay, setLessonsPerDay] = useState("");
+
+const [freeLessonMode, setFreeLessonMode] = useState("None");
+
+const [reservedPeriods, setReservedPeriods] = useState([]);
+
+  const [years, setYears] = useState(() => {
+  return JSON.parse(localStorage.getItem("years")) || [];
+  });
+  const [activityTime, setActivityTime] = useState("");
+  const [activityStreams, setActivityStreams] = useState("");
+ 
+  const [singleSubject, setSingleSubject] = useState("");
+
+  // Academic Sessions
+const [sessions, setSessions] = useState(() => {
+  return JSON.parse(localStorage.getItem("sessions")) || [];
+});
+const [toggleBlockedClass, setToggleBlockedClass] = useState("");
+const [editingSession, setEditingSession] = useState(null);
+const [searchSession, setSearchSession] = useState("");
+const [newSession, setNewSession] = useState("");
+
+const [principalName, setPrincipalName] = useState(
+  localStorage.getItem("principalName") || ""
+);
+
+
+const [preparedBy, setPreparedBy] = useState(
+  localStorage.getItem("preparedBy") || ""
+);
+const [subjectChoices, setSubjectChoices] = useState(() => {
+
+    const saved = localStorage.getItem("subjectChoices");
+
+    return saved ? JSON.parse(saved) : [];
+
+});
+const [preparedByTitle, setPreparedByTitle] = useState(
+  localStorage.getItem("preparedByTitle") || ""
+);
+
+const [newGrade, setNewGrade] = useState("");
+const [selectedSession, setSelectedSession] = useState("");
+
+  const [newYear, setNewYear] = useState("");
   const [subjects, setSubjects] = useState(
     JSON.parse(localStorage.getItem("subjects")) || []
-  )
-  const [streams, setStreams] = useState(
-    JSON.parse(localStorage.getItem("streams")) || []
-  );
+);
+
+
+
+const [weeklyLessons, setWeeklyLessons] = useState(5);
+
+const [isCompulsory, setIsCompulsory] = useState(false);
+
+const [isGrouped, setIsGrouped] = useState(false);
+
+const [isDoubleLesson, setIsDoubleLesson] = useState(false);
+
+  const [newTeacher, setNewTeacher] = useState("");
   const [teacherLoad, setTeacherLoad] = useState("");
   const [teacherClass, setTeacherClass] = useState("");
   const [teacherDoubles, setTeacherDoubles] = useState("");
-  const [teachers, setTeachers] = useState(
-    JSON.parse(localStorage.getItem("teachers")) || []
+  const [teacherNames, setTeacherNames] = useState(
+    JSON.parse(localStorage.getItem("teacherNames")) || []
   );
+  const [teacherSubjects, setTeacherSubjects] = useState(
+    JSON.parse(localStorage.getItem("teacherSubjects")) || []
+  );
+  const [teachers, setTeachers] = useState("");
+  const [teacher, setTeacher] = useState("");
+  const [selectedTeacher, setSelectedTeacher] = useState("");
+  const [selectedSubject, setSelectedSubject] = useState("");
+  const [selectedClass, setSelectedClass] = useState("");
+  const [assignedLoad, setAssignedLoad] = useState("");
+  const [assignedDoubles, setAssignedDoubles] = useState("");
+  const [newTeacherName, setNewTeacherName] = useState("");
+  const [openMenu, setOpenMenu] = useState(null);
+  
+  const [sessionName, setSessionName] = useState("");
+  const [sessionTime, setSessionTime] = useState("");
+  const [session, setSession] = useState("");
+  const [exam, setExam] = useState("");
   const [periods, setPeriods] = useState(
     JSON.parse(localStorage.getItem("periods")) || []
   );
+  const [blockedPeriods, setBlockedPeriods] = useState([]);
+  const [subjectGroups, setSubjectGroups] = useState(
+    JSON.parse(localStorage.getItem("subjectGroups")) 
+    || []
+  );
+  const [daysGrouped, setDaysGrouped] = ("");
+  const [subjectA, setSubjectA] = useState("");
+  const [subjectB, setSubjectB] = useState("");
+  const [subjectC, setSubjectC] = useState("");
+  const [newGroup, setNewGroup] = useState("");
+ const [grades, setGrades] = useState(() => {
 
+    return JSON.parse(localStorage.getItem("grades")) || [];
+
+});
+
+const [streams, setStreams] = useState(() => {
+
+    return JSON.parse(localStorage.getItem("streams")) || [];
+
+});
+
+const [classSettings, setClassSettings] = useState(() => {
+
+    return JSON.parse(localStorage.getItem("classSettings")) || [];
+
+});
+
+const [activities, setActivities] = useState(() => {
+
+    return JSON.parse(localStorage.getItem("activities")) || [];
+
+});
+
+const [optional1, setOptional1] = useState("");
+const [optional2, setOptional2] = useState("");
+const [optional3, setOptional3] = useState("");
+  const [assignment, setAssignment] = useState("");
+  const [lessonCount, setLessonCount] = useState("");
+  const [selectedBlockedClasses, setSelectedBlockedClasses] = useState("");
+  const [compulsorySubjects, setCompulsorySubjects] = useState([]);
+  const [subject, setSubject] = useState("");
+  const [maxPeriods, setMaxPeriods] = useState("");
+  const [className, setClassName] = useState("");
+  const [classLessons, setClassLessons] = useState("");
+  const [generatedTeachers, setGeneratedTeachers] = useState("");
+  const [selectedActivity, setSelectedActivity] = useState("");
+  const [scheduledActivities, setScheduledActivities] = useState(
+    JSON.parse(localStorage.getItem("scheduledActivities")) ||
+    []
+  );
+  const [currentView, setCurrentView] = useState("");
+  const [activityName, setActivityName] = useState("");
+  const [activityDay, setActivityDay] = useState("");
+  const [activityPeriod, setActivityPeriod] = useState("");
+  const [newActivity, setNewActivity] = useState("");
+  const [examSessions, setExamSessions] = useState(
+    JSON.parse(localStorage.getItem("examSessions")) || 
+    []
+  );
   const [classSubjectLoad, setClassSubjectLoad] = useState( 
     JSON.parse(localStorage.getItem("classSubjectLoad")) || {}
   );
 
-  const totalTeachers = teachers.length;
+  useEffect(() => {
+
+  const savedLoads = JSON.parse(
+    localStorage.getItem("classSubjectLoad")
+  );
+
+  if (savedLoads) {
+    setClassSubjectLoad(savedLoads);
+  }
+
+  const savedTeachers = JSON.parse(
+    localStorage.getItem("teacherSubjects")
+  );
+
+  if (savedTeachers) {
+    setTeacherSubjects(savedTeachers);
+  }
+
+}, []);
+
+  useEffect(() => {
+    localStorage.setItem(
+      "teacherSubjects",
+      JSON.stringify(teacherSubjects)
+    );
+  }, [teacherSubjects]);
+  const [subjectPoolData, setSubjectPoolData] = useState("");
+  
+  
+  const [selectedStreams, setSelectedStreams] = useState([]);
+  const [blockedPeriod, setBlockedPeriod] = useState([]);
+  const [blockedActivity, setBlockedActivity] = useState("");
+  const [selectedPeriod, setSelectedperiod] = useState([]);
+
+  const toggleStream = (stream) => {
+    setSelectedStreams((prev) => 
+      prev.includes(stream)
+        ? prev.filter((s) => s !== stream)
+        : [...prev, stream]
+    );
+  };
+  const [optionalGroups, setOptionalGroups] = useState([
+    [""]
+]);
+  const [generated, setGenerated] = useState({});
+
+  useEffect(() => {
+    const saved =
+    JSON.parse(
+      localStorage.getItem("schoolSettings")
+    );
+
+    if (!saved) return;
+
+    setSchoolName(saved.schoolName || "");
+    setSchoolLogo(saved.schoolLogo || "");
+    setCurrentTerm(saved.currentTerm || "");
+    setCurrentYear(saved.currentYear || "");
+    setPrincipalName(saved.principalName || "");
+    setHodExams(saved.hodExams || "");
+    localStorage.setItem("principalName", principalName);
+localStorage.setItem("preparedBy", preparedBy);
+localStorage.setItem("preparedByTitle", preparedByTitle);
+  }, []);
+
+  const totalTeachers = teacherNames.length;
   const totalSubjects = subjects.length;
   const totalStreams = streams.length;
   const totalPeriods = periods.length;
 
   const [page, setPage] = useState("dashboard");
+
+  const toggleReservedPeriod = (period) => {
+    if (reservedPeriods.includes(period)) {
+        setReservedPeriods(
+            reservedPeriods.filter(p => p !== period)
+        );
+    } else {
+        setReservedPeriods([
+            ...reservedPeriods,
+            period
+        ]);
+    }
+};
+
+useEffect(() => {
+
+    localStorage.setItem(
+
+        "subjectChoices",
+
+        JSON.stringify(subjectChoices)
+
+    );
+
+}, [subjectChoices]);
+
+
 
   /* =========================
      FORM STATES
@@ -70,23 +325,14 @@ export default function App() {
       JSON.stringify(streams)
     );
   }, [streams]);
-
   const [newSubject, setNewSubject] = useState("");
   useEffect(() => {
     localStorage.setItem(
-      "subjects",
-      JSON.stringify(subjects)
+      "subject",
+      JSON.stringify(subject)
     );
-  }, [subjects]);
-
-  const [teacherSubject, setTeacherSubject] = useState("");
-  useEffect(() => {
-    localStorage.setItem(
-      "classSubjectLoad",
-      JSON.stringify(classSubjectLoad)
-    );
-  }, [classSubjectLoad]);
-  
+  }, [subject]);
+ 
   const [teacherName, setTeacherName] = useState("");
   useEffect(() => {
     localStorage.setItem(
@@ -94,7 +340,6 @@ export default function App() {
       JSON.stringify(teachers)
     );
   }, [teachers]);
-
   const [newPeriod, setNewPeriod] = useState("");
   useEffect(() => {
     localStorage.setItem(
@@ -103,51 +348,559 @@ export default function App() {
     );
   }, [periods]);
 
+  const handleGenerate = () => {
+  const result = {};
+  const targetDays = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+
+  streams.forEach((streamName) => {
+    const streamRows = [];
+    const loadArray = classSubjectLoad?.[streamName] || []; 
+    const poolArray = subjectPoolData?.[streamName] || [];
+
+    targetDays.forEach((dayName, dayIndex) => {
+      const rowItem = { stream: streamName, day: dayName };
+
+      examSessions.forEach((session, sessionIdx) => {
+        const globalDataIndex = (examSessions.length * dayIndex) + sessionIdx;
+        const teacherLoadValue = loadArray[globalDataIndex];
+        const sharedPoolValue = poolArray[globalDataIndex];
+
+        if (teacherLoadValue && teacherLoadValue.trim() !== "") {
+          rowItem[session.name] = teacherLoadValue;
+        } else if (sharedPoolValue && sharedPoolValue.trim() !== "") {
+          rowItem[session.name] = sharedPoolValue;
+        } else {
+          rowItem[session.name] = "-";
+        }
+      });
+      streamRows.push(rowItem);
+    });
+
+    result[streamName] = streamRows;
+  });
+
+  setGenerated(result);
+  localStorage.setItem("generatedTimetable", JSON.stringify(result));
+};
+
+useEffect(() => {
+
+    localStorage.setItem(
+
+        "grades",
+
+        JSON.stringify(grades)
+
+    );
+
+}, [grades]);
+
+useEffect(() => {
+
+    localStorage.setItem(
+
+        "streams",
+
+        JSON.stringify(streams)
+
+    );
+
+}, [streams]);
+
+useEffect(() => {
+
+    localStorage.setItem(
+
+        "classSettings",
+
+        JSON.stringify(classSettings)
+
+    );
+
+}, [classSettings]);
+
+useEffect(() => {
+
+    localStorage.setItem(
+
+        "activities",
+
+        JSON.stringify(activities)
+
+    );
+
+}, [activities]);
+  
+
+
   /* =========================
      SUBJECT CHOICE
   ========================= */
 
-  const [selectedStream, setSelectedStream] = useState("");
   const [selectedSubjects, setSelectedSubjects] = useState([]);
+  
 
   /* =========================
      ADD FUNCTIONS
   ========================= */
 
-  function addStream() {
-    if (!newStream) return;
+  function goBack(){
+  setSection("");
+  setPage("dashboard");
+}
 
-    setStreams([...streams, newStream]);
-    setNewStream("");
-  }
 
-  function addSubject() {
-    if (!newSubject) return;
+function addActivity() {
 
-    setSubjects([...subjects, newSubject]);
-    setNewSubject("");
-  }
+    if (
+        !activityName ||
+        !activityPeriod ||
+        activityStreams.length === 0
+    ) {
+        alert("Complete all fields.");
+        return;
+    }
 
-  function addTeacher() {
-    if (!teacherName || !teacherSubject) return;
+    const updated = [
+        ...activities,
+        {
+            id: Date.now(),
+            name: activityName,
+            day: activityDay,
+            period: activityPeriod,
+            streams: [...activityStreams]
+        }
+    ];
 
-    const newTeacher = {
-      name: teacherName,
-      subject: teacherSubject,
-      classTeacher: teacherClass,
-      load: Number(teacherLoad),
-      doubles: Number(teacherDoubles),
-    };
-
-    setTeachers(
-      [...teachers, newTeacher],
+    
+  
+    localStorage.setItem(
+        "activities",
+        JSON.stringify(updated)
     );
 
-    setTeacherName("");
-    setTeacherSubject("");
-    setTeacherLoad("");
-    setTeacherDoubles("");
+    setActivityName("");
+    setActivityPeriod("");
+    setActivityStreams([]);
+
+}
+
+function deleteActivity(id){
+
+    const updated = activities.filter(
+        activity => activity.id !== id
+    );
+
+    setActivities(updated);
+
+    localStorage.setItem(
+        "activities",
+        JSON.stringify(updated)
+    );
+
+}
+
+  function addSubjectGroup() {
+
+    if (selectedStreams.length === 0) {
+        alert("Select at least one stream.");
+        return;
+    }
+
+    if (!subjectA || !subjectB) {
+        alert("Select the grouped subjects.");
+        return;
+    }
+
+    const updated = { ...classSubjectLoad };
+
+    selectedStreams.forEach(stream => {
+
+        if (!updated[stream]) {
+            updated[stream] = [];
+        }
+
+        updated[stream].push({
+            type: "group",
+            subjects: [subjectA, subjectB, subjectC].filter(Boolean)
+        });
+
+    });
+
+    setClassSubjectLoad(updated);
+
+    localStorage.setItem(
+        "classSubjectLoad",
+        JSON.stringify(updated)
+    );
+
+    setSubjectA("");
+    setSubjectB("");
+    setSubjectC("");
+
+}
+
+  function addSingleSubject() {
+
+  if (!singleSubject) {
+    alert("Please select a subject.");
+    return;
   }
+
+  if (selectedStreams.length === 0) {
+    alert("Please select at least one stream.");
+    return;
+  }
+
+  const updated = { ...classSubjectLoad };
+
+  selectedStreams.forEach((stream) => {
+
+    if (!updated[stream]) {
+      updated[stream] = [];
+    }
+
+    // Prevent duplicates
+    const exists = updated[stream].some(item => {
+
+    if (item.type === "single")
+        return item.subject === singleSubject;
+
+    if (item.type === "group")
+        return item.subjects.includes(singleSubject);
+
+    return false;
+
+});
+
+    if (!exists) {
+      updated[stream].push({
+    type: "single",
+    subject: singleSubject
+});
+    }
+
+  });
+
+  setClassSubjectLoad(updated);
+
+  localStorage.setItem(
+    "classSubjectLoad",
+    JSON.stringify(updated)
+  );
+
+  setSingleSubject("");
+
+}
+
+  function addSession() {
+
+  const session = newSession.trim();
+
+  if (!session) {
+    alert("Enter Academic Session.");
+    return;
+  }
+
+  if (
+    sessions.some(
+      s => s.name.toLowerCase() === session.toLowerCase()
+    )
+  ) {
+    alert("Session already exists.");
+    return;
+  }
+
+  const updated = [
+    ...sessions,
+    {
+      id: Date.now(),
+      name: session
+    }
+  ];
+
+  saveSessions(updated);
+
+  setNewSession("");
+
+}
+
+function saveSessions(data) {
+  setSessions(data);
+  localStorage.setItem("sessions", JSON.stringify(data));
+}
+
+  function updateSession(id) {
+
+  const session = newSession.trim();
+
+  if (!session) {
+    alert("Enter Academic Session.");
+    return;
+  }
+
+  const updated = sessions.map(item =>
+    item.id === id
+      ? { ...item, name: session }
+      : item
+  );
+
+  saveSessions(updated);
+
+  setEditingSession(null);
+  setNewSession("");
+
+};
+
+  function deleteSession(id) {
+
+  if (!window.confirm("Delete this session?"))
+    return;
+
+  saveSessions(
+    sessions.filter(
+      s => s.id !== id
+    )
+  );
+
+};
+
+  
+
+  
+
+  function addYear() {
+
+  if (!newYear.trim()) {
+    alert("Enter Academic Year");
+    return;
+  }
+
+  if (years.includes(newYear.trim())) {
+    alert("Year already exists.");
+    return;
+  }
+
+  const updated = [...years, newYear.trim()];
+
+  setYears(updated);
+
+  localStorage.setItem(
+    "years",
+    JSON.stringify(updated)
+  );
+
+  setNewYear("");
+
+}
+
+  function deleteYear(year) {
+
+  const updated = years.filter(y => y !== year);
+
+  setYears(updated);
+
+  localStorage.setItem(
+    "years",
+    JSON.stringify(updated)
+  );
+
+}
+
+
+  function saveSettings() {
+
+    const settings = {
+      schoolName,
+      schoolLogo,
+      currentTerm,
+      currentYear,
+      principalName,
+      hodExams,
+      classSettings,
+      blockedPeriod,
+      scheduledActivities
+    };
+    
+    localStorage.setItem(
+      "schoolSettings",
+      JSON.stringify(settings)
+    );
+      
+    alert("Settings Saved");
+  }
+
+  function saveActivity() {
+
+    const updated = [
+      ...scheduledActivities,
+      {
+        id: Date.now(),
+        name: activityName,
+        day: activityDay,
+        period: activityPeriod
+      }
+    ];
+
+    setScheduledActivities(updated);
+
+    localStorage.setItem(
+      "scheduledActivities",
+      JSON.stringify(updated)
+    );
+
+    setActivityName("");
+    setActivityDay("");
+    setActivityPeriod("");
+  }
+
+  function deleteScheduledActivity(id) {
+
+    const updated =
+      scheduledActivities.filter(
+        a => a.id !== id
+      );
+
+    setScheduledActivities(updated);
+
+    localStorage.setItem(
+      "scheduledActivities",
+      JSON.stringify(updated)
+    );
+  }
+
+  function addExamSession() {
+    const updated = [
+      ...examSessions,
+      {
+        id: Date.now(),
+        name: "",
+        start: "",
+        end: "",
+      },
+    ];
+
+    setExamSessions(updated);
+  }
+
+  function addStream() {
+    if (!newStream.trim()) return;
+
+    const stream = {
+        id: Date.now(),
+        name: newStream.trim()
+    };
+
+    const updated = [...streams, stream];
+
+    setStreams(updated);
+
+    localStorage.setItem(
+        "streams",
+        JSON.stringify(updated)
+    );
+
+    setNewStream("");
+}
+
+function deleteSubject(index) {
+
+  const updatedSubjects = subjects.filter(
+    (_, i) => i !== index
+  );
+
+  setSubjects(updatedSubjects);
+
+  localStorage.setItem(
+    "subjects",
+    JSON.stringify(updatedSubjects)
+  );
+
+}
+
+
+  function addTeacher() {
+
+    if (!newTeacher.trim()) return;
+
+    const exists = teacherNames.some(
+        teacher =>
+            teacher.name.toLowerCase() ===
+            newTeacher.trim().toLowerCase()
+    );
+
+    if (exists) {
+        alert("Teacher already exists.");
+        return;
+    }
+
+    const updated = [
+
+        ...teacherNames,
+
+        {
+            id: Date.now(),
+            name: newTeacher.trim()
+        }
+
+    ];
+
+    setTeacherNames(updated);
+
+    localStorage.setItem(
+        "teacherNames",
+        JSON.stringify(updated)
+    );
+
+    setNewTeacher("");
+
+}
+  
+  function addGrade() {
+
+  if (!selectedSession) {
+    alert("Select Academic Session");
+    return;
+  }
+
+  if (!newGrade.trim()) {
+    alert("Enter Grade/Form");
+    return;
+  }
+
+  const record = {
+    id: Date.now(),
+    session: selectedSession,
+    name: newGrade.trim()
+  };
+
+  const updated = [...grades, record];
+
+  setGrades(updated);
+
+  localStorage.setItem(
+    "grades",
+    JSON.stringify(updated)
+  );
+
+  setNewGrade("");
+
+}
+
+  function deleteGrade(id) {
+
+  const updated = grades.filter(
+    g => g.id !== id
+  );
+
+  setGrades(updated);
+
+  localStorage.setItem(
+    "grades",
+    JSON.stringify(updated)
+  );
+
+}
 
   function addPeriod() {
     if (!newPeriod) return;
@@ -156,121 +909,637 @@ export default function App() {
     setNewPeriod("");
   }
 
+  function deleteActivityType(id) {
+    const updated =  activities.filter(
+      (activity) => activity.id !== id
+    );
+
+    setActivities(updated);
+
+    localStorage.setItem(
+      "activities",
+      JSON.stringify(updated)
+    );
+  }
+
+// ==========================
+// SAVE
+// ==========================
+
+const saveClassSetup = () => {
+
+    if (!selectedGrade) {
+        alert("Select a grade.");
+        return;
+    }
+
+    if (selectedStreams.length === 0) {
+        alert("Select at least one stream.");
+        return;
+    }
+
+    const newItems = selectedStreams.map(stream => ({
+        id: Date.now() + Math.random(),
+        grade: selectedGrade,
+        stream,
+        lessons: lessonsPerDay,
+        freeMode: freeLessonMode,
+        reserved: [...reservedPeriods]
+    }));
+
+    setClassSettings(prev => [...prev, ...newItems]);
+
+    setSelectedStreams([]);
+    setreservedPeriods([]);
+    setLessonsPerDay(10);
+    setFreeLessonMode("None");
+
+};
   /* =========================
      SUBJECT CHOICE
   ========================= */
 
-  function toggleSubject(subject) {
-    if (selectedSubjects.includes(subject)) {
-      setSelectedSubjects(
-        selectedSubjects.filter((s) => s !== subject)
-      );
-    } else {
-      setSelectedSubjects([
-        ...selectedSubjects,
-        subject,
-      ]);
-    }
+ function saveChosenSubjects() {
+
+ 
+
+  if (!selectedStream) return;
+
+  const finalSubjects = [
+    ...new Set([
+      ...compulsorySubjects,
+      ...selectedSubjects,
+      ...(classSubjectLoad[selectedStream] || [])
+    ])
+  ];
+
+  const updated = {
+    ...classSubjectLoad,
+    [selectedStream]: finalSubjects
+  };
+
+  console.log(
+    "SAVING LOAD",
+    selectedStream,
+    finalSubjects
+  );
+
+  console.log("UPDATED CLASS LOAD");
+  console.log(updated);
+
+  setClassSubjectLoad(updated);
+
+  localStorage.setItem(
+    "classSubjectLoad",
+    JSON.stringify(updated)
+  );
+  }
+      
+  function savedAssignment() {
+
+  if (
+    !selectedTeacher ||
+    !selectedSubject ||
+    selectedStreams.length === 0
+  ) {
+    alert("Complete all fields");
+    return;
   }
 
-  function saveChosenSubjects() {
-    if (!selectedStream) return;
+  const newRecord = {
+    recordId: crypto.randomUUID(),
+    teacher: selectedTeacher,
+    subject: selectedSubject,
+    streams: [...selectedStreams],
+    lessons: assignedLoad,
+    doubles: assignedDoubles,
+  };
 
-    let loads = {};
+  const updated = [
+    ...teacherSubjects,
+    newRecord
+  ];
 
-    selectedSubjects.forEach((sub) => {
-      loads[sub] = 5;
-    });
+  setTeacherSubjects(updated);
 
-    setClassSubjectLoad({
-      ...classSubjectLoad,
-      [selectedStream]: loads,
-    });
+  localStorage.setItem(
+    "teacherSubjects",
+    JSON.stringify(updated)
+  );
 
-    setSelectedSubjects([]);
+  setSelectedTeacher("");
+  setSelectedSubject("");
+  setAssignedLoad("");
+  setAssignedDoubles("");
+  setSelectedStreams([]);
+}
+
+  function addSubject() {
+
+    if (!newSubject.trim()) return;
+
+    const subject = {
+
+        id: Date.now(),
+
+        name: newSubject.trim().toUpperCase(),
+
+        weeklyLessons,
+
+        compulsory: isCompulsory,
+
+        grouped: isGrouped,
+
+        doubleLesson: isDoubleLesson
+
+    };
+
+    const updated = [...subjects, subject];
+
+    setSubjects(updated);
+
+    localStorage.setItem(
+        "subjects",
+        JSON.stringify(updated)
+    );
+
+    setNewSubject("");
+    setWeeklyLessons(5);
+    setIsCompulsory(false);
+    setIsGrouped(false);
+    setIsDoubleLesson(false);
+
+}
+
+  function deleteSubjectGroup(stream, index) {
+
+    const updated = {
+
+        ...classSubjectLoad,
+
+        [stream]: classSubjectLoad[stream].filter(
+            (_, i) => i !== index
+        )
+
+    };
+
+    setClassSubjectLoad(updated);
+
+    localStorage.setItem(
+        "classSubjectLoad",
+        JSON.stringify(updated)
+    );
+
+}
+
+  function saveBlockedPeriod() {
+
+    const updated = [
+      ...blockedPeriods,
+      {
+        id: Date.now(),
+        period: blockedPeriod,
+        activity: blockedActivity,
+        classes: selectedBlockedClasses
+      }
+    ];
+
+    setBlockedPeriods(updated);
+    
+    localStorage.setItem(
+      "blockedPeriods",
+      JSON.stringify(updated)
+    );
   }
 
   /* =========================
      GENERATE TIMETABLE
   ========================= */
+function handleGenerateTimetablesOLD() {
 
-  function generateTimetable(stream) {
+  alert("Function reached");
 
-    const load = classSubjectLoad[stream] || {};
 
-    let subjectPool = [];
+  if (streams.length === 0) {
+    alert("Please add streams first.");
+    return;
+  }
 
-    Object.keys(load).forEach((subject) => {
-      const teacher = Array.isArray(teachers)
-      ? find(
-        (t) => t.subject === subject
-      )
-      : null;
+  if (periods.length === 0) {
+    alert("Please add periods first.");
+    return;
+  }
 
-      const lessonCount = teacher?.load || 5;
+  if (teacherSubjects.length === 0) {
+    alert("Please assign teachers first.");
+    return;
+  }
 
-      for (let i = 0; i < lessonCount; i++) {
-        subjectPool.push(subject);
-      }
-    });
+  if (Object.keys(classSubjectLoad).length === 0) {
+    alert("Please save subject choices first.");
+    return;
+  }
 
-    if (subjectPool.length === 0) {
-      return {};
+  const generatedTables = {};
+
+  streams.forEach((stream) => {
+
+    const timetable = generateTimetableOld(stream);
+
+    generatedTables[stream] = timetable;
+
+  });
+
+  setGenerated(generatedTables);
+console.log(generatedTables);
+  localStorage.setItem(
+    "generatedTimetable",
+    JSON.stringify(generatedTables)
+  );
+
+  alert("Timetables generated successfully.");
+
+}
+
+function onGenerateClick() {
+
+  if (!streams.length) {
+    alert("Please add streams first.");
+    return;
+  }
+
+  if (!periods.length) {
+    alert("Please configure the school periods first.");
+    return;
+  }
+
+  if (!teacherSubjects.length) {
+    alert("Please assign teachers first.");
+    return;
+  }
+
+  if (!Object.keys(classSubjectLoad).length) {
+    alert("Please save subject choices first.");
+    return;
+  }
+
+  try {
+
+    console.log("Teacher Subjects:", teacherSubjects);
+    console.log("Class Subject Load:", classSubjectLoad);
+
+    const tables = generateAllTimetables(
+
+        streams,
+        classSubjectLoad,
+        teacherSubjects,
+        periods,
+        days,
+        scheduledActivities,
+        blockedPeriods
+
+    );
+
+    console.log("Generated:", tables);
+
+    setGenerated(tables);
+
+    localStorage.setItem(
+        "generatedTimetable",
+        JSON.stringify(tables)
+    );
+
+    alert("Timetables generated successfully.");
+
+} catch (error) {
+
+    console.error(error);
+
+    alert("An error occurred while generating timetables.");
+
+}
+
+}
+
+function deleteAssignment(recordId) {
+
+    const updated = teacherSubjects.filter(
+        assignment => assignment.recordId !== recordId
+    );
+
+    setTeacherSubjects(updated);
+
+    localStorage.setItem(
+        "teacherSubjects",
+        JSON.stringify(updated)
+    );
+
+}
+
+function handleGenerateTimetable() {
+  const result = generateTimetable({
+    streams,
+    activities,
+    subjects,
+    subjectChoices,
+    teacherSubjects
+});
+
+console.log(result);
+}
+
+ function generateTimetable(stream) {
+
+    console.log("Generating timetable:", stream);
+
+   
+
+const result = validateData({
+
+    streams,
+
+    subjects,
+
+    subjectChoices,
+
+    teacherSubjects,
+
+    activities
+
+});
+
+console.log(result);
+
+if (!result.valid) {
+
+    alert(result.errors.join("\n"));
+
+    return;
+
+}
+
+console.log("Validation Passed");
+
+    const load = classSubjectLoad[stream] || [];
+
+    if (load.length === 0) {
+        return {};
     }
 
-    subjectPool.sort(() => Math.random() - 0.5);
-
+    // Create empty timetable
     const timetable = {};
 
-    days.forEach((day) => {
-      timetable[day] = [];
+    days.forEach(day => {
+        timetable[day] = [];
     });
 
-    let index = 0;
+    // Keeps track of where every teacher is teaching
+    const teacherSchedule = {};
 
-    days.forEach((day) => {
+    // Keeps track of how many lessons each subject has received
+    const subjectCount = {};
 
-      for (let p = 0; p < periods.length; p++) {
+    // Subject pool
+    // Build lesson pool
+const subjectPool = [];
 
-        const subject =
-          subjectPool[index % subjectPool.length];
+load.forEach(item => {
 
-        const teacher = teachers.find(
-          (t) => t.subject === subject
+    // -----------------------
+    // SINGLE SUBJECT
+    // -----------------------
+    if (typeof item === "string") {
+
+        const assignment = teacherSubjects.find(
+            t =>
+                t.subject === item &&
+                t.streams.includes(stream)
         );
 
-        timetable[day].push({
-          subject,
-          teacher: teachers[subject] || "TBA",
+        if (!assignment) return;
+
+        const lessons = Number(assignment.lessons || 0);
+        const doubles = Number(assignment.doubles || 0);
+
+        for (let i = 0; i < lessons; i++) {
+
+            subjectPool.push({
+
+                subject: item,
+                teacher: assignment.teacher,
+
+                double: i < doubles,
+
+                placed: false
+
+            });
+
+        }
+
+    }
+
+    // -----------------------
+    // GROUP SUBJECT
+    // -----------------------
+    else if (item.type === "group") {
+
+        const subjectName = item.subjects.join("/");
+
+        const teachers = [];
+
+        let lessons = 0;
+        let doubles = 0;
+
+        item.subjects.forEach(sub => {
+
+            const assignment = teacherSubjects.find(
+                t =>
+                    t.subject === sub &&
+                    t.streams.includes(stream)
+            );
+
+            if (!assignment) return;
+
+            teachers.push(assignment.teacher);
+
+            lessons = Math.max(
+                lessons,
+                Number(assignment.lessons || 0)
+            );
+
+            doubles = Math.max(
+                doubles,
+                Number(assignment.doubles || 0)
+            );
+
         });
 
-        index++;
-      }
-    });
+        for (let i = 0; i < lessons; i++) {
 
-    return timetable;
-  }
+            subjectPool.push({
+
+                subject: subjectName,
+
+                teacher: teachers.join("/"),
+
+                double: i < doubles,
+
+                placed: false
+
+            });
+
+        }
+
+    }
+
+});
+
+// Shuffle lesson pool
+subjectPool.sort(() => Math.random() - 0.5);
+
+// Schedule lessons
+days.forEach(day => {
+
+    const dailySubjects = {};
+
+    for (let p = 0; p < periods.length; p++) {
+
+        const currentPeriod = periods[p];
+
+        // --------------------
+        // BLOCKED PERIODS
+        // --------------------
+        const blocked = blockedPeriods.find(b =>
+            b.period === currentPeriod &&
+            b.classes.includes(stream)
+        );
+
+        if (blocked) {
+
+            timetable[day].push({
+                subject: blocked.activity,
+                teacher: ""
+            });
+
+            continue;
+
+        }
+
+        // --------------------
+        // ACTIVITIES
+        // --------------------
+        const activity = scheduledActivities.find(a =>
+            a.day === day &&
+            a.period === currentPeriod
+        );
+
+        if (activity) {
+
+            timetable[day].push({
+                subject: activity.name,
+                teacher: ""
+            });
+
+            continue;
+
+        }
+
+        // --------------------
+        // FIND NEXT AVAILABLE LESSON
+        // --------------------
+
+        let lesson = null;
+
+        for (const item of subjectPool) {
+
+            if (item.placed)
+                continue;
+
+            // Prevent same subject too many times in one day
+            if ((dailySubjects[item.subject] || 0) >= 2)
+                continue;
+
+            // Teacher clash
+            if (
+                teacherSchedule[item.teacher]?.[day]?.includes(p)
+            )
+                continue;
+
+            lesson = item;
+            break;
+        }
+
+        // --------------------
+        // EMPTY SLOT
+        // --------------------
+
+        if (!lesson) {
+
+            timetable[day].push({
+                subject: "",
+                teacher: ""
+            });
+
+            continue;
+        }
+
+        lesson.placed = true;
+
+        timetable[day].push({
+
+            subject: lesson.subject,
+            teacher: lesson.teacher
+
+        });
+
+        dailySubjects[lesson.subject] =
+            (dailySubjects[lesson.subject] || 0) + 1;
+
+        if (!teacherSchedule[lesson.teacher])
+            teacherSchedule[lesson.teacher] = {};
+
+        if (!teacherSchedule[lesson.teacher][day])
+            teacherSchedule[lesson.teacher][day] = [];
+
+        teacherSchedule[lesson.teacher][day].push(p);
+
+        // --------------------
+        // DOUBLE LESSON
+        // --------------------
+
+        if (
+            lesson.double &&
+            p + 1 < periods.length
+        ) {
+
+            timetable[day].push({
+
+                subject: lesson.subject,
+                teacher: lesson.teacher
+
+            });
+
+            teacherSchedule[lesson.teacher][day].push(p + 1);
+
+            dailySubjects[lesson.subject]++;
+
+            p++;
+        }
+
+    }
+
+});
+
+return timetable;
+ }
+
 
   /* =========================
      GENERATED TIMETABLES
   ========================= */
-
-  const generated = useMemo(() => {
-
-    let result = {};
-
-    streams.forEach((stream) => {
-      result[stream] = generateTimetable(stream);
-    });
-
-    return result;
-
-  }, [
-    streams,
-    periods,
-    classSubjectLoad,
-    teachers,
-  ]);
+  
+  const [generatedExams,setGeneratedExams] = useState([]);
+  
 
   /* =========================
      EXAM TIMETABLE
@@ -278,37 +1547,83 @@ export default function App() {
 
   function generateExamSchedule() {
 
-    let exams = [];
+const exams = [];
 
-    streams.forEach((stream) => {
+streams.forEach(stream => {
 
-      const subjectsForClass =
-        Object.keys(classSubjectLoad[stream] || {});
 
-      subjectsForClass.forEach((subject, index) => {
+const load = classSubjectLoad[stream] || [];
 
-        exams.push({
-          stream,
-          subject,
+console.log("LOAD:", load);
 
-          day:
-            days[index % days.length],
+let subjectPool = [];
 
-          session:
-            index % 3 === 0
-              ? "Morning"
-              : index % 3 === 1
-              ? "MidMorning"
-              : "Afternoon",
-        });
-      });
-    });
+load.forEach(subject => {
 
-    return exams;
+  const assignments =
+    teacherSubjects.filter(
+      a =>
+        a.streams?.includes(stream) &&
+        (
+          a.subject === subject ||
+          subject
+            .split("/")
+            .includes(a.subject)
+        )
+    );
+
+  let lessons = 1;
+
+  if (assignments.length > 0) {
+    lessons = Math.max(
+      ...assignments.map(
+        a => Number(a.lessons || 1)
+      )
+    );
   }
 
-  const generatedExams =
-    generateExamSchedule();
+  for (let i = 0; i < lessons; i++) {
+    subjectPool.push(subject);
+  }
+
+});
+
+console.log("POOL:", subjectPool);
+});
+
+return exams;
+}
+
+  function printExamTimetable() {
+
+  const printContents =
+    document.getElementById(
+      "examPrintArea"
+    ).innerHTML;
+
+  const win = window.open(
+    "",
+    "",
+    "width=1200,height=800"
+  );
+
+  win.document.write(`
+    <html>
+      <head>
+        <title>Exam Timetable</title>
+      </head>
+      <body>
+        ${printContents}
+      </body>
+    </html>
+  `);
+
+  win.document.close();
+
+  win.print();
+}
+
+  
 
   /* =========================
      RETURN
@@ -316,465 +1631,529 @@ export default function App() {
 
   return (
 
-    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-white to-purple-100 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-white to-blue-200">
+      
 
-      <div className="max-w-7xl mx-auto">
-        
+  {/* HEADER */}
 
-      {/* HEADER */}
+  <div className="bg-blue-800 text-white text-center py-10">
 
-      <h1 className="text-6xl font-extrabold text-center text-blue-900 mb-10 tracking-wide">
-        GRIDEDU SYSTEM
-      </h1>
+    <h1 className="text-6xl font-bold text-white-900">
+      GRIDEDU
+    </h1>
 
-      {/* BUTTONS */}
-      <div className="flex gap-6">
+    <p className="text-xl text-white-700">
+      School Timetable System
+    </p>
 
-      <div className="w-72 flex flex-col gap-4">
+  </div>
 
-        <button
-          onClick={() => setPage("streams")}
-          className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-full shadow-lg transition-all duration-300 text-left font-semibold"
-        >
-          Manage Streams
+
+  {/* DASHBOARD */}
+
+  
+<div className="flex min-h-[calc(100vh-160px)]">
+
+  {/* LEFT SIDEBAR */}
+
+  <div className="w-72 bg-blue-900 text-white p-5 shadow-xl">
+
+    {/* Settings */}
+
+    <button
+      onClick={() => setOpenMenu(openMenu === "settings" ? "" : "settings")}
+      className="w-full text-left p-3 rounded-lg hover:bg-blue-700 font-semibold"
+    >
+      ⚙ Settings
+    </button>
+
+    {openMenu === "settings" && (
+      <div className="ml-5 space-y-2">
+
+        <button onClick={() => setPage("schoolSettings")} className="block hover:text-blue-200">
+          School Settings
         </button>
 
-        <button
-          onClick={() => setPage("subjects")}
-          className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-4 rounded-full shadow-lg transitional-all duration-300 text-left font-semibold"
-        >
-          Manage Subjects
+        <button onClick={() => setPage("preview")} className="block hover:text-blue-200">
+          Preview
         </button>
 
-        <button
-          onClick={() => setPage("teachers")}
-          className="bg-green-600 hover:bg-green-700 text-white px-6 py-4 rounded-full shadow-lg transitional-all duration-300 text-left font-semibold"
-        >
-          Manage Teachers
+        <button onClick={() => setPage("activities")} className="block hover:text-blue-200">
+          Activities
         </button>
 
-        <button
-          onClick={() => setPage("periods")}
-          className="bg-orange-600 hover:bg-orange-700 text-white px-6 py-4 rounded-full shadow-lg transitional-all duration-300 text-left font-semibold"
-        >
-          Manage Periods
-        </button>
-
-        <button
-          onClick={() => setPage("choices")}
-          className="bg-purple-600 hover:bg-purple-700 text-white px-6 py-4 rounded-full shadow-lg transitional-all duration-300 text-left font-semibold"
-        >
-          Subject Choices
-        </button>
-
-        <button
-          onClick={() => setPage("timetable")}
-          className="bg-black hover:bg-gray-800 text-white px-6 py-4 rounded-full shadow-lg transitional-all duration-300 text-left font-semibold"
-        >
-          Generate Timetable
-        </button>
-
-        <button
-          onClick={() => setPage("teacherView")}
-          className="bg-cyan-600 hover:bg-cyan-700 text-white px-6 py-4 rounded-full shadow-lg transitional-all duration-300 text-left font-semibold"
-        >
-          Teacher Timetable
-        </button>
-
-        <button
-          onClick={() => setPage("studentView")}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-4 rounded-full shadow-lg transitional-all duration-300 text-left font-semibold"
-        >
-          Student Timetable
-        </button>
-
-        <button
-          onClick={() => setPage("examTimetable")}
-          className="bg-red-600 hover:bg-red-700 text-white px-6 py-4 rounded-full shadow-lg transitional-all duration-300 text-left font-semibold"
-        >
-          Exam Timetable
-        </button>
-
-        <button
-          onClick={() => setPage("settings")}
-          className="bg-gray-700 hover:bg-gray-800 text-white px-6 py-4 rounded-full shadow-lg transitional-all duration-300 text-left font-semibold"
-        >
-          Settings
+        <button onClick={() => setPage("classSetup")} className="block hover:text-blue-200">
+          Class Setup
         </button>
 
       </div>
+    )}
 
-      <div className="flex-1">
+    {/* Academic */}
+
+    <button
+      onClick={() => setOpenMenu(openMenu === "academic" ? "" : "academic")}
+      className="w-full text-left p-3 rounded-lg hover:bg-blue-700 font-semibold mt-4"
+    >
+      📚 Academic
+    </button>
+
+    {openMenu === "academic" && (
+      <div className="mt-2 pl-8 space-y-2">
+
+        <button
+className="block text-left w-full"
+onClick={()=>setPage("periods")}
+>
+Periods
+</button>
+
+<button
+className="block text-left w-full"
+onClick={()=>setPage("subjects")}
+>
+Subjects
+</button>
+
+<button
+className="block text-left w-full"
+onClick={()=>setPage("teachers")}
+>
+Teachers
+</button>
+
+
+
+        <button onClick={() => setPage("assignments")}>Teacher Assignment</button>
+
+        <button onClick={() => setPage("choices")}>Subject Choices</button>
+
+
+</div>
+    )}
+
+    {/* Timetable */}
+
+    <button
+      onClick={() => setOpenMenu(openMenu === "timetable" ? "" : "timetable")}
+      className="w-full text-left p-3 rounded-lg hover:bg-blue-700 font-semibold mt-4"
+    >
+      📋 Timetable
+    </button>
+
+    {openMenu === "timetable" && (
+      <div className="ml-5 space-y-2">
+
+        <button
+    onClick={onGenerateClick}
+    className="bg-blue-600 text-white p-4 rounded-xl"
+>
+    ⚙️ Generate Timetable
+</button>
+
+        <button onClick={() => setPage("teacherTimetable")}>Teacher Timetable</button>
+
+        <button onClick={() => setPage("studentTimetable")}>Student Timetable</button>
+
+        <button onClick={() => setPage("blockTimetable")}>Block Timetable</button>
+
+      </div>
+    )}
+
+    {/* Exams */}
+
+    <button
+      onClick={() => setOpenMenu(openMenu === "exams" ? "" : "exams")}
+      className="w-full text-left p-3 rounded-lg hover:bg-blue-700 font-semibold mt-4"
+    >
+      📝 Examinations
+    </button>
+
+    {openMenu === "exams" && (
+      <div className="ml-5 space-y-2">
+
+        <button
+className="block text-left w-full"
+onClick={()=>setPage("examTimetable")}
+>
+Exams
+</button>
+
+<button
+className="block text-left w-full"
+onClick={()=>setPage("studentExamTimetable")}
+>
+Student Exam Timetable
+</button>
+
+      </div>
+    )}
+
+    {/* Reports */}
+
+    <button
+      onClick={() => setOpenMenu(openMenu === "reports" ? "" : "reports")}
+      className="w-full text-left p-3 rounded-lg hover:bg-blue-700 font-semibold mt-4"
+    >
+      📊 Reports
+    </button>
+
+    {openMenu === "reports" && (
+      <div className="ml-5 pl-8 space-y-2">
+
+        <button 
+          className="block text-left w-full"
+          onClick={() => setPage("teacherRecords")}>
+          Teacher Records
+        </button>
+
+        <button 
+        className="block text-left w-full"
+        onClick={() => setPage("statistics")}>
+          Statistics
+        </button>
+
+      </div>
+    )}
+
+  </div>
+
+  {/* RIGHT CONTENT */}
+
+  <div className="flex-1 p-6">
+
+    <div className="flex-1 p-6 bg-blue-50 overflow-auto">
+
+    {page === "schoolSettings" && (
+        <SchoolSettings
+            schoolName={schoolName}
+            setSchoolName={setSchoolName}
+            schoolLogo={schoolLogo}
+            setSchoolLogo={setSchoolLogo}
+            currentTerm={currentTerm}
+            setCurrentTerm={setCurrentTerm}
+            currentYear={currentYear}
+            setCurrentYear={setCurrentYear}
+            saveSettings={saveSettings}
+        />
+    )}
+
+    {page === "preview" && (
+        <Preview
+            schoolLogo={schoolLogo}
+            schoolName={schoolName}
+        />
+    )}
+
+    {page === "activities" && (
+
+<Activities
+
+    streams={streams}
+    periods={periods}
+
+    activities={activities}
+
+    activityName={activityName}
+    setActivityName={setActivityName}
+
+    activityDay={activityDay}
+    setActivityDay={setActivityDay}
+
+    activityPeriod={activityPeriod}
+    setActivityPeriod={setActivityPeriod}
+
+    setActivities={setActivities}
+
+    activityStreams={activityStreams}
+
+    toggleStream={toggleStream}
+
+    addActivity={addActivity}
+
+    deleteActivity={deleteActivity}
+
+/>
+
+)}
+
+    {page === "classSetup" && (
+        <ClassSetup
+    grades={grades}
+    streams={streams}
+    setStreams={setStreams}
+
+    selectedGrade={selectedGrade}
+    setSelectedGrade={setSelectedGrade}
+
+    selectedStreams={selectedStreams}
+    setSelectedStreams={setSelectedStreams}
+
+    lessonsPerDay={lessonsPerDay}
+    setLessonsPerDay={setLessonsPerDay}
+
+    freeLessonMode={freeLessonMode}
+    setFreeLessonMode={setFreeLessonMode}
+
+    periods={periods}
+
+    reservedPeriods={reservedPeriods}
+    setReservedPeriods={setReservedPeriods}
+
+    classSettings={classSettings}
+    setClassSettings={setClassSettings}
+/>
+    )}
+
+    {page === "subjects" && (
+        <Subjects
+            subjects={subjects}
+            newSubject={newSubject}
+            setNewSubject={setNewSubject}
+            addSubject={addSubject}
+            deleteSubject={deleteSubject}
+        />
+    )}
+
+    {page === "teachers" && (
+        <Teachers
+            teacherNames={teacherNames}
+            setTeacherNames={setTeacherNames}
+            newTeacher={newTeacher}
+            setNewTeacher={setNewTeacher}
+        />
+    )}
+
+    {page === "periods" && (
+        <Periods
+            periods={periods}
+            newPeriod={newPeriod}
+            setNewPeriod={setNewPeriod}
+            addPeriod={addPeriod}
+            setPeriods={setPeriods}
+        />
+    )}
+
+    {/* TEACHER ASSIGNMETS */}
+
+      {page === "assignments" && (
+        <TeacherAssignment
+
+teacherNames={teacherNames}
+subjects={subjects}
+streams={streams}
+subjectChoices={subjectChoices}
+
+selectedTeacher={selectedTeacher}
+setSelectedTeacher={setSelectedTeacher}
+
+selectedSubject={selectedSubject}
+setSelectedSubject={setSelectedSubject}
+
+selectedStreams={selectedStreams}
+toggleStream={toggleStream}
+
+assignedLoad={assignedLoad}
+setAssignedLoad={setAssignedLoad}
+
+assignedDoubles={assignedDoubles}
+setAssignedDoubles={setAssignedDoubles}
+
+savedAssignment={savedAssignment}
+
+teacherSubjects={teacherSubjects}
+
+deleteAssignment={deleteAssignment}
+
+/>
+      )}
+
+      {page === "teacherRecords" && (
+
+<TeacherRecords
+
+    teacherNames={teacherNames}
+    teacherSubjects={teacherSubjects}
+    deleteAssignment={deleteAssignment}
+
+/>
+
+)}
+
+{page === "choices" && (
+        
+<SubjectChoices
+
+    grades={grades}
+
+    streams={streams}
+
+    subjects={subjects}
+
+    subjectChoices={subjectChoices}
+
+    setSubjectChoices={setSubjectChoices}
+
+    selectedStreams={selectedStreams}
+    toggleStream={toggleStream}
+
+    subjectA={subjectA}
+    setSubjectA={setSubjectA}
+
+    classSettings={classSettings}
+
+    subjectB={subjectB}
+    setSubjectB={setSubjectB}
+
+    subjectC={subjectC}
+    setSubjectC={setSubjectC}
+
+    singleSubject={singleSubject}
+    setSingleSubject={setSingleSubject}
+
+    addSubjectGroup={addSubjectGroup}
+    addSingleSubject={addSingleSubject}
+
+    classSubjectLoad={classSubjectLoad}
+    setClassSubjectLoad={setClassSubjectLoad}
+
+    deleteSubjectGroup={deleteSubjectGroup}
+/>
+
+)}
+
+<div id="studentPrintArea">
+
+      {page === "studentTimetable" && (
+  <StudentTimetable
+    generated={generated}
+    streams={streams}
+    periods={periods}
+    schoolName={schoolName}
+    schoolLogo={schoolLogo}
+    currentTerm={currentTerm}
+    currentYear={currentYear}
+  />
+
+  
+)}
+
+      </div>
+
+      <div id="teacherPrintArea">
+
+      {page === "teacherTimetable" && (
+
+<TeacherTimetable
+    generated={generated}
+    streams={streams}
+    periods={periods}
+    teacherNames={teacherNames}
+/>
+
+)}
+
+{page==="examTimetable"&&(
+
+<ExamTimetable
+
+examType={examType}
+
+setExamType={setExamType}
+
+currentTerm={currentTerm}
+
+setCurrentTerm={setCurrentTerm}
+
+examStartDate={examStartDate}
+
+setExamStartDate={setExamStartDate}
+
+examEndDate={examEndDate}
+
+setExamEndDate={setExamEndDate}
+
+sessionName={sessionName}
+
+setSessionName={setSessionName}
+
+sessionTime={sessionTime}
+
+setSessionTime={setSessionTime}
+
+examSessions={examSessions}
+
+setExamSessions={setExamSessions}
+
+generateExamSchedule={generateExamSchedule}
+
+generatedExams={generatedExams}
+
+setGeneratedExams={setGeneratedExams}
+
+printExamTimetable={printExamTimetable}
+
+schoolLogo={schoolLogo}
+
+schoolName={schoolName}
+
+currentYear={currentYear}
+
+principalName={principalName}
+
+hodExams={hodExams}
+
+/>
+
+)}
+
+{/*STATISTICS */}
+
+      {page==="statistics" && (
+
+<Statistics
+
+teacherNames={teacherNames}
+
+teacherSubjects={teacherSubjects}
+
+streams={streams}
+
+subjects={subjects}
+
+/>
+
+)}
+
+      </div>
+
+</div>
+
+
+  </div>
+
+  
+
+</div>
+
+
+
+
 
         
+        
+          
+     
 
-      {/* STREAMS */}
+     {page === "timetableSetup" && (
 
-      {page === "streams" && (
-
-        <div className="bg-white p-6 rounded shadow">
-
-          <h2 className="text-2xl font-bold mb-4">
-            Manage Streams
-          </h2>
-
-          <div className="flex flex-wrap gap-2 mt-4">
-
-            <input
-              value={newStream}
-              onChange={(e) =>
-                setNewStream(e.target.value)
-              }
-              placeholder="Enter Stream"
-              className="border p-2 rounded w-48"
-            />
-
-            <button
-              onClick={addStream}
-              className="bg-blue-600 text-white px-4 rounded"
-            >
-              Add
-            </button>
-
-          </div>
-
-          {streams.map((stream) => (
-
-            <div
-              key={stream}
-              className="inline-flex items-center gap-2 border px-3 py-2 rounded-full mb-2 mr-2 bg-blue-50"
-            >
-              <span>{stream}</span>
-
-              <button 
-                onClick={() => deleteStream(stream)}
-                className="bg-red-500 text-white px-2 rounded-full text-xs"
-              >
-                x
-              </button>
-              
-            </div>
-
-          ))}
-
-        </div>
+        <TimetableSettings />
 
       )}
-
-      {/* SUBJECTS */}
-
-      {page === "subjects" && (
-
-        <div className="bg-white p-6 rounded shadow">
-
-          <h2 className="text-2xl font-bold mb-4">
-            Manage Subjects
-          </h2>
-
-          <div className="flex flex-wrap gap-2 mt-4">
-
-            <input
-              value={newSubject}
-              onChange={(e) =>
-                setNewSubject(e.target.value)
-              }
-              placeholder="Enter Subject"
-              className="border p-2 rounded w-48"
-            />
-
-            <button
-              onClick={addSubject}
-              className="bg-pink-600 text-white px-4 rounded"
-            >
-              Add
-            </button>
-
-          </div>
-
-          {subjects.map((subject) => (
-
-            <div
-              key={subject}
-              className="inline-flex items-center gap-2 border px-3 py-2 rounded-full mb-2 mr-2 bg-pink-50"
-            >
-              <span>{subject}</span>
-
-              <button 
-                onClick={() => deleteSubject(subject)}
-                className="bg-red-500 text-white px-2 rounded-full text-xs"
-              >
-                x
-              </button>
-            </div>
-
-          ))}
-
-        </div>
-
-      )}
-
-      {/* TEACHERS */}
-
-      {page === "teachers" && (
-
-        <div className="bg-white p-6 rounded shadow">
-
-          <h2 className="text-2xl font-bold mb-4">
-            Manage Teachers
-          </h2>
-
-          <div className="flex gap-2 mb-4 flex-wrap">
-
-            <select
-              value={teacherSubject}
-              onChange={(e) =>
-                setTeacherSubject(e.target.value)
-              }
-              className="w-44 border p-2 rounded"
-            >
-
-              <option value="">Select Subject</option>
-
-              {subjects.map((sub) => (
-
-                <option key={sub}>
-                  {sub}
-                </option>
-
-              ))}
-
-            </select>
-
-            <select
-              value={teacherClass}
-              onChange={(e) => setTeacherClass(e.target.value)}
-              className="border p-2 rounded w-48"
-            >
-              <option value="">Select Class</option>
-
-              {streams.map((stream) => (
-                <option key={stream}>{stream}</option>
-              ))}
-            </select>
-
-            <input
-              value={teacherName}
-              onChange={(e) => setTeacherName(e.target.value)}
-              placeholder="Teacher Name"
-              className="border p-2 rounded w-44"
-            />
-
-            <input
-              type="number"
-              value={teacherLoad}
-              onChange={(e) => setTeacherLoad(e.target.value)}
-              placeholder="Total Lessons"
-              className="w-full border p-3 rounded mb-3"
-            />
-
-              <input
-                type="number"
-                value={teacherDoubles}
-                onChange={(e) => setTeacherDoubles(e.target.value)}
-                placeholder="Double Lessons"
-                className="border p-2 rounded w-48"
-              />
-
-            <button
-              onClick={addTeacher}
-              className="bg-green-600 text-white px-4 rounded"
-            >
-              Add
-            </button>
-
-            {Array.isArray(teachers) && 
-            teachers.map((teacher, index) => (
-              <div 
-                key={index}
-                className="border p-3 rounded mb-2 bg-slate-50 flex justify-between"
-              >
-                <div>
-                  <strong>{teacher.name}</strong>
-                </div>
-
-                <div>
-                  <strong>Subject</strong>{teacher.subject}
-                </div>
-
-                <div>
-                  <strong>Class</strong> {teacher.classTeacher}
-                </div>
-
-                <div>
-                  <strong>Lessons</strong> {teacher.load}
-                </div>
-
-                <div>
-                  <strong>Double</strong> {teacher.doubles}
-                </div>
-
-                <button onClick={() => 
-                  setTeachers(
-                    teachers.filter((_, i) => i !== index)
-                  )
-                }
-                className="bg-red-600 text-white px-3 py-1 rounded h-fit"
-                >
-                  x
-                </button>
-              </div>
-            ))}
-
-             <div className="bg-white p-4 rounded shadow">
-                <h3 className="font-bold mb-2">Statistics</h3>
-
-                <p>Teachers: {teachers.length}</p>
-                <p>Subjects: {subjects.length}</p>
-                <p>Streams: {streams.length}</p>
-                <p>Periods: {periods.length}</p>
-              </div>
-
-          </div>
-
-        </div>
-
-      )}
-
-      {/* PERIODS */}
-
-      {page === "periods" && (
-
-        <div className="bg-white p-6 rounded shadow">
-
-          <h2 className="text-2xl font-bold mb-4">
-            Manage Periods
-          </h2>
-
-          <div className="flex gap-2 mb-4">
-
-            <input
-              value={newPeriod}
-              onChange={(e) =>
-                setNewPeriod(e.target.value)
-              }
-              placeholder="8:00-9:00"
-              className="border p-2 rounded w-20"
-            />
-
-            <button
-              onClick={addPeriod}
-              className="bg-orange-600 text-white px-4 rounded"
-            >
-              Add
-            </button>
-
-            <div className="mt-4 gap-2">
-
-              {periods.map((period, index) => (
-                <div
-                  key={index}
-                  className="border p-3 rounded mb-2 flex justify-between"
-                >
-                  <span>{period}</span>
-
-                  <button onClick={() => 
-                    setPeriods(
-                      periods.filter((_, i) => i !== index)
-                      )
-                    }
-                    className="bg-red-500 text-white px-2 py-1 rounded text-xs ml-2"
-                  >
-                    x
-                  </button>
-                </div>
-              ))}
-               
-            </div>
-
-          </div>
-
-        </div>
-
-      )}
-
-      {/* SUBJECT CHOICES */}
-
-      {page === "choices" && (
-
-        <div className="bg-white p-6 rounded shadow">
-
-          <h2 className="text-2xl font-bold mb-4">
-            Subject Choices
-          </h2>
-
-          <select
-            value={selectedStream}
-            onChange={(e) =>
-              setSelectedStream(e.target.value)
-            }
-            className="border p-2 rounded mb-4"
-          >
-
-            <option value="">
-              Select Stream
-            </option>
-
-            {streams.map((stream, index) => (
-              <div
-                key={index}
-                className="border p-3 rounded mb-2 flex justify-between"
-              >
-                <span>{stream}</span>
-
-                <button onClick={() => setStreams(
-                  streams.filter((_, i) => i !== index)
-                )
-              }
-              className="bg-red-500 text-white px-2 py-1 rounded text-xs ml-2"
-              >
-                x
-              </button>
-              </div>
-
-            ))}
-
-          </select>
-
-          <div className="grid grid-cols-2 gap-3 mb-4">
-
-           {subjects.map((subject, index) => (
-            <div
-              key={index}
-              className="border p-3 rounded mb-2 flex justify-between"
-            >
-              <span>{subject}</span>
-
-              <button onClick={() => 
-                setSubjects(
-                  subjects.filter((_, i) => i !== index)
-                )
-              }
-              className="bg-red-500 text-white px-2 py-1 rounded text-xs ml-2"
-              >
-                x
-              </button>
-              </div>
-           ))}
-
-          </div>
-
-          <button
-            onClick={saveChosenSubjects}
-            className="bg-black text-white px-4 py-2 rounded"
-          >
-            Save Subject Choices
-          </button>
-
-        </div>
-
-      )}
-
-       
+     
+      
+     
+      
 
       {/* TIMETABLE */}
 
@@ -784,10 +2163,18 @@ export default function App() {
 
         <div>
 
-          {streams.map((stream) => (
+        
+          <div className="mb-4 text-center">
+
+          
+        
+
+        {Object.keys(generated).length > 0 &&
+
+          streams.map((stream) => (
 
             <div
-              key={stream}
+              key={stream.id}
               className="mb-10"
             >
 
@@ -795,22 +2182,24 @@ export default function App() {
                 {stream}
               </h2>
 
-              <div className="flex items-center justify-between mb-6 bg-white text-black p-4 rounded-xl shadow">
-
-                <div>
-                  <h1 className="text-3xl font-bold">{schoolName}</h1>
-
-                  <p className="text-gray-600">{currentTerm} - {currentYear}</p>
-                </div>
-
+              <div className="text-center mb-4">
                 {schoolLogo && (
                   <img
                     src={schoolLogo}
                     alt="School Logo"
-                    className="w-24 h-24 object-contain"
+                    className="w-24 h-24 mx-auto mb-4 object-contain"
                   />
                 )}
 
+                <div>
+                  <h1 className="text-3xl font-bold">{schoolName}</h1>
+
+                  <h2 className="text-xl font-semibold">{stream}</h2>
+
+                  <p className="text-gray-600-xl">{currentTerm} - {currentYear}</p>
+                </div>
+
+                
                 <table className="w-full text-sm">
 
                   <thead className="bg-slate-800 text-white">
@@ -821,50 +2210,53 @@ export default function App() {
                         Day
                       </th>
 
+                      {periods.map((period, index) => (
+                        <th
+                          key={index}
+                          className="p-1 text-xs"
+                        >
+                          {period}
+                        </th>
+                      ))}
+
                     </tr>
 
                   </thead>
 
-                  <tbody>
+                  {currentView === 'student' && (
+  <tbody>
+    {(generated[selectedStream] || []).map((exam, index, fullArray) => {
+      const isFirstRowOfGroup = index === 0 || fullArray[index - 1].day !== exam.day;
 
-                    {days.map((day) => (
-
-                      <tr key={day}>
-
-                        <td className="p-1 font-bold bg-slate-50">
-                          {day}
-                        </td>
-
-                        {generated[stream]?.[day]?.map(
-                          (cell, index) => (
-
-                            <td
-                              key={index}
-                              className="p-1 text-xs text-center border"
-                            >
-
-                              <div className="font-medium">
-                                {cell.subject}
-                              </div>
-
-                              <div className="text-xs text-gray-500">
-                                {cell.teacher}
-                              </div>
-
-                            </td>
-
-                          )
-                        )}
-
-                      </tr>
-
-                    ))}
-
-                  </tbody>
+      return (
+        <tr key={`student-${exam.stream}-${exam.day}-${index}`} className="hover:bg-slate-50">
+          {isFirstRowOfGroup && (
+            <td rowSpan={1} className="border border-slate-300 p-3 font-bold bg-slate-100 align-middle text-center text-slate-900 w-[120px]">
+              {exam.day}
+            </td>
+          )}
+          <td className="border border-slate-300 p-3 font-semibold text-center bg-white text-slate-700 w-[100px]">
+            {exam.stream}
+          </td>
+          {examSessions.map((session) => (
+            <td key={session.id} className="border border-slate-300 p-2 text-center bg-white min-w-[130px] text-xs">
+              {exam[session.name] !== "-" ? (
+                <div className="font-semibold text-slate-800 bg-emerald-50 border border-emerald-200 rounded p-2 shadow-sm">
+                  {exam[session.name]}
+                </div>
+              ) : <span className="text-slate-300">-</span>}
+            </td>
+          ))}
+        </tr>
+      );
+    })}
+  </tbody>
+)}
 
                 </table>
 
               </div>
+
 
             </div>
 
@@ -872,378 +2264,189 @@ export default function App() {
 
         </div>
 
+        
+        </div>
+
       )}
       </div>
 
-      {/* EXAM TIMETABLE */}
+      
 
-      {page === "examTimetable" && (
+      {/* BLOCK TIMETABLE */}
 
-        <div className="bg-white p-6 rounded shadow">
-
-          <h2 className="text-2xl font-bold mb-6">
-            Exam Timetable
-          </h2>
-
-          <div className="flex gap-4 mb-6 flex-wrap">
-
-            <select
-              value={examType}
-              onChange={(e) =>
-                setExamType(e.target.value)
-              }
-              className="border p-2 rounded w-48"
-            >
-              <option>Opener</option>
-              <option>MidTerm</option>
-              <option>EndTerm</option>
-            </select>
-
-            <select
-              value={currentTerm}
-              onChange={(e) =>
-                setCurrentTerm(e.target.value)
-              }
-              className="border p-2 rounded w-48"
-            >
-              <option>Term 1</option>
-              <option>Term 2</option>
-              <option>Term 3</option>
-            </select>
-
-          </div>
-
-          <div className="flex gap-4 mb-6 flex-wrap">
-            <input
-              type="date"
-              value={examStartDate}
-              onChange={(e) => setExamStartDate(e.target.value)
-              }
-              className="border p-2 rounded text-black w-48"
-            />
-
-            <input
-              type="date"
-              value={examEndDate}
-              onChange={(e) => setExamEndDate(e.target.value)
-              }
-              className="border p-2 rounded text-black w-48"
-            />
-
-            <button
-              onClick={() => window.print()}
-              className="bg-black text-white px-6 py-2 rounded"
-              >
-              Print Exam Timetable
-            </button>
-          </div>
-
-          <div className="mb-6 text-center">
-            <h1 className="text-3xl font-bold">
-              SCHOOL EXAM TIMETABLE
-            </h1>
-
-            <p className="mt-2">{examType} Examination</p>
-
-            <p>{currentTerm} - {currentYear}</p>
-
-            <p className="mt-2">
-              From: {examStartDate || "Not Set"}
-            </p>
-
-            <p>
-              To: {examEndDate || "Not Set"}
-            </p>
-          </div>
-
-          <table className="w-full text-sm">
-
-            <thead className="bg-red-600 text-white">
-
-              <tr>
-                <th className="p-3">Day</th>
-                <th className="p-3">Session</th>
-                <th className="p-3">Stream</th>
-                <th className="p-3">Subject</th>
-              </tr>
-
-            </thead>
-
-            <tbody>
-
-              {generatedExams.map((exam, index) => (
-
-                <tr
-                  key={index}
-                  className="border-b"
-                >
-
-                  <td className="p-3">{exam.day}</td>
-                  <td className="p-3">{exam.session}</td>
-                  <td className="p-3">{exam.stream}</td>
-                  <td className="p-3">{exam.subject}</td>
-
-                </tr>
-
-              ))}
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      )}
-
-      {page === "settings" && (
+      {page === "blockTimetable" && (
         
-        <div className="max-w-4xl mx-auto bg-white p-8 rounded-3xl shadow-2xl">
+        <div className="bg-white p-6 rounded shadow text-center">
 
-          <h2 className="text-4xl font-bold text-center mb-10 text-blue-900">
-          System Settings
-          </h2>
-
-          <div className="grid md:grid-cols-2 gap-6">
-
-          {/* SCHOOL NAME */}
-
-          <div>
-            <label className="block mb-2 font-semibold">
-              School Name
-            </label>
-
-            <input
-              value={schoolName}
-              onChange={(e) =>
-                setSchoolName(e.target.value)
-              }
-              placeholder="Enter School Name"
-              className="w-full border-2 p-3 rounded-xl"
-            />
-
-          </div>
-
-          {/* LOGO */}
-
-          <div>
-
-            <label className="block mb-2 font-semibold">
-              School Logo
-            </label>
-
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-
-                const file = e.target.files[0];
-
-                if (!file) return;
-
-                const reader = new FileReader();
-
-                reader.onloadend = () => {
-                  setSchoolLogo(reader.result);
-                };
-
-                reader.readAsDataURL(file);
-
-              }}
-              className="w-full border-2 p-3 rounded-xl"
-            />
-
-          </div>
-
-          {/* TERM */}
-
-          <div>
-
-            <label className="block mb-2 font-semibold">
-              Current Term
-            </label>
-
-            <select
-              value={currentTerm}
-              onChange={(e) =>
-                setCurrentTerm(e.target.value)
-              }
-              className="w-full border-2 p-3 rounded-xl"
-            >
-
-              <option>Term 1</option>
-              <option>Term 2</option>
-              <option>Term 3</option>
-
-            </select>
-
-          </div>
-
-          {/* YEAR */}
-
-          <div>
-
-            <label className="block mb-2 font-semibold">
-              Academic Year
-            </label>
-
-            <input
-              value={currentYear}
-              onChange={(e) =>
-                setCurrentYear(e.target.value)
-              }
-              className="w-full border-2 p-3 rounded-xl"
-            />
-
-          </div>
-
-          {/* PRINCIPAL */}
-
-          <div>
-
-            <label className="block mb-2 font-semibold">
-              Principal Name
-            </label>
-
-            <input
-              value={principalName}
-              onChange={(e) =>
-                setPrincipalName(e.target.value)
-              }
-              className="w-full border-2 p-3 rounded-xl"
-            />
-
-          </div>
-
-          {/* HOD */}
-
-          <div>
-
-            <label className="block mb-2 font-semibold">
-              HOD Exams
-            </label>
-
-            <input
-              value={hodExams}
-              onChange={(e) =>
-                setHodExams(e.target.value)
-              }
-              className="w-full border-2 p-3 rounded-xl"
-            />
-
-          </div>
-
-          {/* EXAM DURATION */}
-
-          <div>
-
-            <label className="block mb-2 font-semibold">
-              Exam Duration
-            </label>
-
-            <input
-              value={examDuration}
-              onChange={(e) =>
-                setExamDuration(e.target.value)
-              }
-              placeholder="8:00 AM - 10:00 AM"
-              className="w-full border-2 p-3 rounded-xl"
-            />
-
-          </div>
-
-        </div>
-
-        {/* SAVE BUTTON */}
-
-        <div className="mt-10 text-center">
-
-          <button
-            onClick={() => {
-
-            localStorage.setItem(
-              "schoolSettings",
-
-              JSON.stringify({
-                schoolName,
-                schoolLogo,
-                currentTerm,
-                currentYear,
-                principalName,
-                hodExams,
-                examDuration,
-              })
-            );
-
-            alert("Settings Saved");
-
-            }}
-            className="bg-blue-700 hover:bg-blue-800 text-white px-10 py-4 rounded-2xl shadow-xl text-lg"
-          >
-          Save Settings
-          </button>
-
-        </div>
-
-        {/* PREVIEW */}
-
-        <div className="mt-10 bg-slate-100 p-8 rounded-3xl">
-
-          <h3 className="text-2xl font-bold mb-6">
-            Preview
-          </h3>
+      
 
           {schoolLogo && (
             <img
               src={schoolLogo}
-              alt="Logo"
-              className="w-24 h-24 object-contain mb-4"
+              alt="School Logo"
+              className="w-24 h-24 mx-auto mb-4 object-contain"
             />
           )}
 
-          <p>
-            <strong>School:</strong>
-            {" "}
-            {schoolName}
-          </p>
+          <h1 className="text-3xl font-bold ">{schoolName}</h1>
 
-          <p>
-            <strong>Term:</strong>
-            {" "}
-            {currentTerm}
-          </p>
+          <h2 className="text-xl font-bold">BLOCK TIMETABLE</h2>
 
-          <p>
-            <strong>Year:</strong>
-            {" "}
-            {currentYear}
-          </p>
+          <p className="text-gray-600-xl">{currentTerm} - {currentYear}</p>
 
-          <p>
-            <strong>Principal:</strong>
-            {" "}
-            {principalName}
-          </p>
+          <table className="bg-white-800 text-black">
 
-          <p>
-            <strong>HOD Exams:</strong>
-            {" "}
-            {hodExams}
-          </p>
+            <thead className="bg-slate-800 text-white">
+              <tr>
+                <th className="p-2">
+                  Day
+                </th>
 
-          <p>
-            <strong>Exam Duration:</strong>
-            {" "}
-            {examDuration}
-          </p>
+                <th className="p-2">
+                  Stream
+                </th>
 
+                {periods.map((period, index) => (
+                  <th 
+                    key={index}
+                    className="p-2" 
+                  >
+                    {period}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+
+            {currentView === 'block' && (
+  <tbody>
+    {streams.flatMap(streamName => generated[streamName] || []).map((exam, index, fullArray) => {
+      const currentGroupKey = exam.day;
+      const previousGroupKey = index > 0 ? fullArray[index - 1].day : null;
+      const isFirstRowOfGroup = index === 0 || previousGroupKey !== currentGroupKey;
+
+      let rowSpanCount = 1;
+      if (isFirstRowOfGroup) {
+        for (let i = index + 1; i < fullArray.length; i++) {
+          if (fullArray[i].day === currentGroupKey) {
+            rowSpanCount++;
+          } else {
+            break;
+          }
+        }
+      }
+
+      return (
+        <tr key={`block-${exam.stream}-${exam.day}-${index}`} className="hover:bg-slate-50">
+          {isFirstRowOfGroup && (
+            <td rowSpan={rowSpanCount} className="border border-slate-300 p-3 font-bold bg-slate-100 align-middle text-center border-r-2 text-slate-900 text-sm w-[120px]">
+              {exam.day}
+            </td>
+          )}
+          <td className="border border-slate-300 p-3 font-semibold text-center bg-white text-slate-700 text-sm w-[100px]">
+            {exam.stream}
+          </td>
+          {examSessions.map((session) => (
+            <td key={session.id} className="border border-slate-300 p-2 text-center bg-white min-w-[130px] text-xs">
+              {exam[session.name] !== "-" ? (
+                <div className="font-semibold text-slate-800 bg-blue-50 border border-blue-200 rounded p-2 shadow-sm">
+                  {exam[session.name]}
+                </div>
+              ) : <span className="text-slate-300">-</span>}
+            </td>
+          ))}
+        </tr>
+      );
+    })}
+  </tbody>
+)}
+          </table>
+
+          
+
+          
         </div>
-        </div>
+
       )}
-      </div>
-      </div>
-    </div>
-    
-  </div>
-  );
-}
-  
+
+      
+      {page === "sessions" && (
+
+<div className="bg-white rounded-lg shadow p-6">
+
+<div className="mb-6">
+
+  <button
+    onClick={backToDashboard}
+    className="bg-blue-700 hover:bg-blue-800 text-white px-5 py-2 rounded-xl shadow"
+  >
+    ←
+  </button>
+
+</div>
+
+<h2 className="text-2xl font-bold mb-6">
+Academic Sessions
+</h2>
+
+<div className="flex gap-3 mb-6">
+
+<input
+type="text"
+value={newSession}
+onChange={(e)=>setNewSession(e.target.value)}
+placeholder="Example: 2026/2027"
+className="border rounded p-2 w-72"
+/>
+
+<button
+onClick={addSession}
+className="bg-green-600 hover:bg-green-700 text-white px-5 rounded"
+>
+Add Session
+</button>
+
+</div>
+
+<div className="space-y-2">
+
+{sessions.length===0 && (
+
+<p className="text-gray-500">
+No Academic Sessions added.
+</p>
+
+)}
+
+{sessions.map(session=>(
+
+<div
+key={session}
+className="border rounded p-3 flex justify-between items-center"
+>
+
+<span className="font-medium">
+{session}
+</span>
+
+<button
+onClick={()=>deleteSession(session)}
+className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded"
+>
+Delete
+</button>
+
+</div>
+
+))}
+
+</div>
+
+</div>
+
+)}
+
+      
+      </div>    
+      
+      
+)}
